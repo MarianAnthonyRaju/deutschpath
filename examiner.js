@@ -15,6 +15,7 @@ function createExaminer({esc,read,put,state,toast,countWords,getGrammarTips,show
   shorten:'The feedback was too long. Try sending a shorter section.',
   timeout:'The examiner took too long. Your work is still here.',
   unavailable:'Your browser could not reach the examiner. Check your connection and try again.',
+  provider_redirect:'Gemini redirected the request. The examiner stopped to protect your API key.',
   provider_network:'Cloudflare could not reach Gemini. Try again shortly.',
   provider_error:'Gemini returned a service error. Try again later.',
   busy:'Gemini is busy after a retry. Wait a minute and send again.',
@@ -29,6 +30,7 @@ function createExaminer({esc,read,put,state,toast,countWords,getGrammarTips,show
  };
  const clipBank=new Map(),links=new Map();
  let latestAudio=null;
+ let remembered=false,rememberChoice=false;
  let pending='',current,selected,secret='',reports=valid(read(key,[])),route='editor',status='checking',err='',busy=false,clipURL='',rec,stream,autoStop,controller;
  const get=id=>document.getElementById(id);
  const button=(a,label,v='',css='secondary-btn')=>`<button type="button" class="${css}" data-ai="${a}" data-value="${esc(v)}">${label}</button>`;
@@ -97,13 +99,14 @@ function createExaminer({esc,read,put,state,toast,countWords,getGrammarTips,show
  function connection(){
   const box=get('ai-connect');if(!box)return;
   const ready=status==='ready';
-  box.innerHTML=ready?(secret?`<div class="ai-row"><strong>Examiner unlocked</strong>${button('lock','Lock','','link-btn')}</div>`:
-   '<label for="ai-access">Private examiner password</label><input id="ai-access" type="password" maxlength="128" autocomplete="off" placeholder="Examiner password only"><small>Never enter a Gemini API key here. Access lasts until you lock or reload.</small>'):
+  box.innerHTML=ready?(secret||remembered?`<div class="ai-row"><strong>Examiner unlocked</strong>${button('lock','Lock','','link-btn')}</div>`:
+   '<label for="ai-access">Private examiner password</label><input id="ai-access" type="password" maxlength="128" autocomplete="off" placeholder="Examiner password only"><label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="ai-remember" style="width:auto"> Remember this device for 30 days</label><small>Use only on a private device. Leave unchecked for this tab until reload. Never enter an API key here.</small>'):
    status==='checking'?'<p>Checking examiner availability…</p>':
    `<div class="ai-setup"><strong>${status==='setup'?'Gemini setup required':'Examiner unavailable'}</strong>
    <p>${status==='setup'?'The owner needs to configure two encrypted secrets in Cloudflare Pages.':'Connect to the deployed Pages site to use Gemini. Local practice still works.'}</p>
    <details><summary>Setup for the site owner</summary><p>In Cloudflare Pages, open Settings → Variables and Secrets. Add GEMINI_API_KEY and a different EXAMINER_PASSWORD (16–128 characters) as encrypted production secrets. Redeploy the pages branch.</p><a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener noreferrer">Google AI Studio →</a></details>
    ${button('check','Check again','','link-btn')}</div>`;
+  if(get('ai-remember'))get('ai-remember').checked=rememberChoice;
   if(get('ai-access'))get('ai-access').value=pending;
   const send=document.querySelector('[data-ai="send"]');if(send)send.disabled=!ready||busy||!!rec;
  }
@@ -113,6 +116,7 @@ function createExaminer({esc,read,put,state,toast,countWords,getGrammarTips,show
    if(!['https:','http:'].includes(location.protocol))throw Error();
    const res=await fetch(api,{cache:'no-store',mode:'same-origin',redirect:'error'});
    if(!res.ok)throw Error();const data=await res.json();
+   remembered=data.remembered===true;
    status=data.ready===true?'ready':'setup'
   }catch{status='offline'}
   connection()
@@ -138,7 +142,7 @@ function createExaminer({esc,read,put,state,toast,countWords,getGrammarTips,show
  }
  function draw(){
   if(!current)current=loadSet(state.level,'writing',0);
-  return `<div class="examiner"><div class="section-heading"><div><span class="eyebrow">DeutschPath · Powered by Gemini</span><h1>AI examiner</h1></div><div class="ai-row">${route==='report'?button('new','New task'):''}${secret?button('lock','Lock examiner','','link-btn'):''}</div></div>
+  return `<div class="examiner"><div class="section-heading"><div><span class="eyebrow">DeutschPath · Powered by Gemini</span><h1>AI examiner</h1></div><div class="ai-row">${route==='report'?button('new','New task'):''}${secret||remembered?button('lock','Lock examiner','','link-btn'):''}</div></div>
    ${route==='report'&&selected?reportPage(selected):editor()}${historyPanel()}</div>`
  }
 
@@ -212,7 +216,7 @@ function createExaminer({esc,read,put,state,toast,countWords,getGrammarTips,show
  async function send(){
   if(busy||rec||status!=='ready')return;
   const owner=current,pass=secret||get('ai-access')?.value||'';
-  if(!pass||pass.length<16||/^AIza/.test(pass))return error('Enter the private examiner password set in Cloudflare. Do not enter the Gemini API key.');
+  if(!remembered&&(!pass||pass.length<16||/^AIza/.test(pass)))return error('Enter the private examiner password set in Cloudflare. Do not enter the Gemini API key.');
   if(!owner.audio&&!owner.answer.trim())return error('Write or record an answer first.');
   const ctl=controller=new AbortController();
   busy=true;error(owner.audio?'Preparing the recording…':'Reviewing your response…');
@@ -227,11 +231,20 @@ function createExaminer({esc,read,put,state,toast,countWords,getGrammarTips,show
    if(controller!==ctl)return;
    error('Reviewing your response…');
    fallback='unavailable';
+   if(!remembered&&rememberChoice){
+    const login=await fetch(api,{method:'POST',mode:'same-origin',redirect:'error',signal:ctl.signal,
+     headers:{'x-examiner-session':'remember','x-examiner-access':encodeURIComponent(pass)}});
+    if(controller!==ctl)return;
+    if(login.status===401){pending='';return error(errors.access)}
+    if(!login.ok||!(await login.json()).remembered)return error('Could not remember this device. Uncheck the box to continue.');
+    if(controller!==ctl)return;
+    remembered=true;secret=pending='';
+   }
    const res=await fetch(api,{method:'POST',mode:'same-origin',redirect:'error',cache:'no-store',signal:ctl.signal,
-    headers:{'Content-Type':'application/json','x-examiner-access':encodeURIComponent(pass)},body:JSON.stringify(payload)});
+    headers:{'Content-Type':'application/json',...(remembered?{}:{'x-examiner-access':encodeURIComponent(pass)})},body:JSON.stringify(payload)});
    const r=await res.json().catch(()=>null);if(controller!==ctl)return;
    if(!res.ok||typeof r?.assessable!=='boolean'){
-    if(res.status===401)secret=pending='';
+    if(res.status===401){secret=pending='';if(remembered){remembered=rememberChoice=false;return error('Session expired or cookies blocked. Enter your password again or leave Remember unchecked.')}}
     const message=Object.hasOwn(errors,r?.error)?errors[r.error]:
      res.status===413?errors.large:res.status===429?errors.quota:
      'Unexpected response from Cloudflare. Check the Pages Function and deployment.';
@@ -239,7 +252,7 @@ function createExaminer({esc,read,put,state,toast,countWords,getGrammarTips,show
     return error(message+' ('+status+')')
    }
    fallback='display';
-   secret=pass;pending='';
+   secret=remembered?'':pass;pending='';
    if(!r.assessable){error(r.summary||errors.response);return}
    const row={id:crypto.randomUUID(),level,skill,task,source,date:new Date().toISOString(),answer:audio?r.transcript:payload.answer,question,history,audio:!!audio,report:r};
    if(!valid([row]).length)throw Error('response');
@@ -256,6 +269,7 @@ function createExaminer({esc,read,put,state,toast,countWords,getGrammarTips,show
  }
  function change(el){
   if(!current||busy)return;
+  if(el.id==='ai-remember')rememberChoice=el.checked;
   if(el.id==='ai-access')pending=el.value;
   if(el.id==='ai-answer'){current.answer=el.value;get('ai-count').textContent=countWords(el.value)+' words';get('ai-local-text').innerHTML=localHints()}
   if(el.id==='ai-level'||el.id==='ai-set'){
@@ -266,13 +280,23 @@ function createExaminer({esc,read,put,state,toast,countWords,getGrammarTips,show
   if(el.id==='ai-file'&&el.files[0]){current.audio=el.files[0];err='';refresh()}
  }
  const replaceOK=()=>!(current.answer.trim()||current.audio||rec)||confirm('Switch tasks and replace this draft? Saved reports stay on this device.');
+ async function lock(){
+  if(busy)return toast('Wait for the current review to finish.');
+  if(remembered){
+   try{
+    const res=await fetch(api,{method:'POST',mode:'same-origin',redirect:'error',headers:{'x-examiner-session':'lock'}});
+    if(!res.ok||!(await res.json()).locked)throw Error()
+   }catch{return toast('Could not lock this device. Reconnect and try again.')}
+  }
+  secret=pending=err='';remembered=rememberChoice=false;refresh()
+ }
  function click(el){
   const {ai:a,value:v}=el.dataset;
   if(a==='from'){
    const x=links.get(v);if(!x)return;
    return open({level:x.level,skill:x.skill,source:x.source,task:taskText(x.part),answer:String(x.answer||''),audio:x.skill==='speaking'?clipBank.get(x.id+'-'+x.index):null,question:'',history:[]})
   }
-  if(a==='lock'){secret=pending='';refresh();return}
+  if(a==='lock')return lock();
   if(a==='report'){selected=reports.find(x=>x.id===v);if(selected){route='report';refresh()}return}
   if(a==='forget'&&confirm('Clear all AI reports from this browser? Practice scores are kept.')){
    latestAudio=null;reports=[];put(key,reports);selected=null;open(loadSet(current?.level||state.level,'writing',0));return

@@ -67,13 +67,42 @@ async function authorized(request,secret){
  const [a,b]=await Promise.all([digest(supplied),digest(encodeURIComponent(secret))]);
  let diff=0;for(let j=0;j<a.length;j++)diff|=a[j]^b[j];return diff===0
 }
+const cookieName='__Host-dpExam', lifetime=30*86400;
+const cookie=(token,age)=>cookieName+'='+token+'; Path=/; Max-Age='+age+'; Secure; HttpOnly; SameSite=Strict';
+async function signature(env,host,expiry){
+ const bytes=new TextEncoder();
+ const key=await crypto.subtle.importKey('raw',bytes.encode(JSON.stringify([env.EXAMINER_PASSWORD,env.GEMINI_API_KEY])),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+ const mac=await crypto.subtle.sign('HMAC',key,bytes.encode('dp-exam-v1|'+host+'|'+expiry));
+ return Array.from(new Uint8Array(mac),n=>n.toString(16).padStart(2,'0')).join('')
+}
+async function remembered(request,env){
+ const value=(request.headers.get('cookie')||'').split(';').map(x=>x.trim()).find(x=>x.startsWith(cookieName+'='))?.slice(cookieName.length+1);
+ if(!value||!/^\d{10}\.[a-f0-9]{64}$/.test(value))return false;
+ const [expiry,mac]=value.split('.');
+ if(Number(expiry)<=Date.now()/1000)return false;
+ const expected=await signature(env,new URL(request.url).host,expiry);
+ let diff=0;for(let i=0;i<64;i++)diff|=mac.charCodeAt(i)^expected.charCodeAt(i);
+ return diff===0
+}
 export async function onRequest({request,env}){
  const ready=!!env.GEMINI_API_KEY?.trim()&&env.EXAMINER_PASSWORD?.trim().length>=16&&env.EXAMINER_PASSWORD.length<=128&&env.EXAMINER_PASSWORD!==env.GEMINI_API_KEY;
- if(request.method==='GET')return reply({ready:!!ready,model:MODEL});
+ if(request.method==='GET')return reply({ready:!!ready,model:MODEL,remembered:!!ready&&await remembered(request,env)});
  if(request.method!=='POST')return fail('method',405);
  if(!ready)return fail('setup',503);
  if(request.headers.get('origin')!==new URL(request.url).origin)return fail('origin',403);
- if(!await authorized(request,env.EXAMINER_PASSWORD))return fail('access',401);
+ const action=request.headers.get('x-examiner-session');
+ if(action==='lock'){
+  const result=reply({locked:true});result.headers.set('Set-Cookie',cookie('',0));return result
+ }
+ const passwordOK=await authorized(request,env.EXAMINER_PASSWORD);
+ if(action==='remember'){
+  if(!passwordOK)return fail('access',401);
+  const expiry=Math.floor(Date.now()/1000)+lifetime;
+  const result=reply({remembered:true});
+  result.headers.set('Set-Cookie',cookie(expiry+'.'+await signature(env,new URL(request.url).host,expiry),lifetime));
+  return result
+ }
+ if(!passwordOK&&!await remembered(request,env))return fail('access',401);
  if(request.headers.get('content-type')?.split(';')[0]!=='application/json')return fail('format',415);
  const size=Number(request.headers.get('content-length'));
  if(size>MAX_BYTES)return fail('large',413);
@@ -102,7 +131,7 @@ export async function onRequest({request,env}){
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),70000);
  try{
   const generate=()=>fetch(URL_BASE+MODEL+':generateContent',{
-   method:'POST',redirect:'error',signal:controller.signal,
+   method:'POST',redirect:'manual',signal:controller.signal,
    headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY.trim()},
    body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts}],
     generationConfig:{maxOutputTokens:12288,responseFormat:{text:{mimeType:'APPLICATION_JSON',schema}}}})
@@ -115,6 +144,7 @@ export async function onRequest({request,env}){
    if(controller.signal.aborted)return fail('timeout',503);
    res=await generate()
   }
+  if(res.status>=300&&res.status<400)return fail('provider_redirect',502);
   if(res.status===429)return fail('quota',429);
   if(!res.ok){
    const code=({400:'provider_request',401:'provider_setup',403:'provider_setup',404:'model',503:'busy',504:'timeout'})[res.status]||'provider_error';
