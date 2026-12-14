@@ -1,48 +1,72 @@
-# DeutschPath — Goethe-style German Practice (A1–C2)
+# DeutschPath · Full mock exams and optional Gemini examiner (v5)
 
-A responsive, no-dependency website for independent German exam preparation. **Not an official Goethe-Institut product or certified exam simulator.** All reading/listening passages and tasks in this package are original, short practice exercises. For full official exam mock papers, use https://www.goethe.de/en/spr/prf/ueb.html.
+**Full mocks** in the navigation opens ten timed adult practice papers for each level A1 to C2. Quick sets and the shorter mixed sessions remain available under **Practice**. The exams work independently of ChatGPT and without a key. Only the optional AI review needs a Gemini project.
 
-## Features
+| Level | Reading | Listening | Writing | Speaking | Speaking prep | Reading + listening items per paper |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| A1 | 25 | 20 | 20 | 15 | — | 15 + 15 |
+| A2 | 30 | 30 | 30 | 15 | — | 20 + 20 |
+| B1 | 65 | 40 | 60 | 15 | 15 | 30 + 30 |
+| B2 | 65 | 40 | 75 | 15 | 15 | 30 + 30 |
+| C1 | 65 | 40 | 75 | 20 | 20 | 30 + 30 |
+| C2 | 80 | 35 | 80 | 15 | 15 | 30 + 30 |
 
-- Choose A1, A2, B1, B2, C1 or C2; **eight original mini-mock sets at each level (48 in total)**.
-- Practice **Reading (Lesen), Listening (Hören), Writing (Schreiben), Speaking (Sprechen)** individually within any set, or complete a four-section mini-mock.
-- Listen to German scripts using the device's text-to-speech (0.7–1.15× playback speed). **Synthetic voice, not recorded Goethe audio**.
-- Answer explanations after submission for each multiple-choice question, including a language tip.
-- Writing and speaking answer guidance, model answers, common-pattern feedback and a rough keyword/length rubric. **It is not an AI-based or reliable grammar/pronunciation grader**; estimated scores are clearly identified.
-- Optional speech-to-text and microphone recording, when supported by the browser. Microphone audio is not uploaded; it is not persisted to score history.
-- Progress dashboard, score trends, results by skill, comparisons with previous attempts at the **same level and mode**.
-- Save completed scores and unfinished exams automatically using browser localStorage. Export/import JSON to transfer your history between devices.
-- English/Telugu interface guidance; German learning materials remain in German.
-- Mobile layout and PWA assets; install to a home screen from a suitable HTTPS host.
+Times are target minutes based on Goethe’s adult module descriptions. Audio length and paired speaking can vary in a real exam. The app uses a fixed order, one module clock at a time and optional breaks between modules. Starting a module starts its clock. Leaving the page does not pause it. At expiry it locks, including after a reload. The speaking clock starts when preparation ends. Use **Scores** to export or import both types of completed attempts. Start a retake from a review or a paper card. One full mock draft and one shorter practice draft can coexist. Retakes keep the same tasks. This browser stores the last 300 mock attempts subject to available storage. Back up results regularly.
 
-## Run locally
+There are 3,100 distinct objective question strings, 980 source blocks and 280 writing and speaking tasks across the new papers. They are generated deterministically from an authored German scenario bank. Topics, reasoning patterns, sentence frames and some distractors recur. This is a simulation. It does not reproduce official papers, grade boundaries, exact passage lengths or audio production. Some formats are adapted for independent use, including text-based picture substitutes, prompted solo speaking and two general C2 essay options without literature tasks. The listening player uses a German browser voice. Check voice availability before starting. Recordings stay temporary unless downloaded. Writing and speaking on full mocks include examples and self-review rather than certified scores. The separate quick-practice estimates below do not apply to full mocks.
 
-Open `index.html` in a browser, or for service worker/offline features run a local server in the website folder:
+Run **node build.cjs** to validate all 60 papers, exercise the original bank and create the static **dist** folder. The source check compares literal prompts and keyed options. It does not validate every semantic distinction. Keep the deterministic generation stable for saved attempts. For incompatible future revisions, version the paper bank alongside saved results.
 
-```bash
-python -m http.server 8000
-```
+Timing and format references: [Adult training materials](https://www.goethe.de/ins/in/en/spr/prf/ueb/bpf.html), [A1](https://www.goethe.de/ins/in/en/spr/prf/gzsd1.cfm), [A2](https://www.goethe.de/ins/de/en/prf/gzsd2/wi2.html), [B1](https://www.goethe.de/ins/in/en/m/spr/prf/gzb1.cfm), [B2](https://www.goethe.de/ins/in/en/m/spr/prf/gzb2.cfm), [C1](https://www.goethe.de/ins/in/en/m/spr/prf/gzc1.cfm), [C2](https://www.goethe.de/ins/in/en/m/spr/prf/gzc2.cfm).
 
-Visit `http://localhost:8000/`.
 
-## Deploy for access on your phone
+## Gemini examiner for writing and speaking
 
-### Cloudflare Pages (recommended static hosting)
+Open **AI examiner**, choose a level and a task, or open a writing or speaking response in a finished exam. Choose the interface language for English or Telugu feedback. Review the text or play the clip before sending. For speaking, record up to five minutes, choose an audio file or type a German transcript. With audio attached, typed notes are excluded. Only **Send** submits the task, learner response and up to four recent conversation turns to Gemini through this project's Pages Function. The separate browser dictation feature in quick practice may use its own speech service.
 
-1. Create a GitHub repository and upload **all files in this folder to its root** (or upload the extracted files directly to Cloudflare Pages via Direct Upload).
-2. In Cloudflare → Workers & Pages → Create → Pages → Connect to Git, select the repository.
-3. Select framework preset **None**, no build command, output directory **/** (repository root; if prompted use the folder where `index.html` lives).
-4. Deploy and open your new `*.pages.dev` address on mobile.
-5. Add to Home Screen from your mobile browser to use the app-like interface. HTTPS enables microphone features, subject to browser permissions and support.
+Reports include task fulfilment, organisation, vocabulary and grammar, each worth up to 25 practice points. Review sentence corrections, a German rewrite and a next exercise. For speaking, listen to a German follow-up and answer it. Audio may also receive tentative pronunciation and fluency comments. Typed transcripts can only be reviewed for language. These estimates can be wrong and leave previous exam marks unchanged.
 
-You may alternatively publish the same files on GitHub Pages, Netlify, or Vercel as a plain static site.
+**Activation on deutschpath-practice**
 
-## Important limitations and privacy
+1. Use [Google AI Studio](https://aistudio.google.com/api-keys) to create a Gemini API key for an eligible free-tier project. Confirm the project tier and quota before use. Do not enable billing if you only want free practice.
+2. In [Cloudflare](https://dash.cloudflare.com/) open Workers & Pages → deutschpath-practice → Settings → Variables and Secrets. In Production, add and encrypt `GEMINI_API_KEY` with the Google key and `EXAMINER_PASSWORD` with a different random 16–128 character password. Use 20 or more characters. Store them privately. Keep both out of Git, chat, build output and screenshots.
+3. Confirm the production branch is `pages`, the build command is `node build.cjs` with Node 20 or later, and the output directory is `dist`. Redeploy the latest commit after saving the secrets. The root-level `functions/api/examiner.js` is deployed by Pages alongside the static build. Uploading just the static folder omits the server function.
+4. Check [/api/examiner](https://deutschpath-practice.pages.dev/api/examiner) for a JSON response. A true ready flag checks configuration only. Open [DeutschPath](https://deutschpath-practice.pages.dev/), choose **AI examiner**, enter only the examiner password and send a fictional sample to verify model access. If the old interface appears, refresh after the service worker updates. Preserve browser data to keep existing attempts.
 
-**Device-local history only.** Without a connected database and account sign-in, scores do not automatically synchronize between different phones/computers or browsers. Use Export and Import from Score history to move or back up results. Clearing browser website data may erase scores. Private browsing may not persist.
+The Pages Function uses Gemini 3.5 Flash-Lite. The browser keeps the examiner password in memory until you lock or reload. Anyone with that password can use your project's quota. Rotate it in Cloudflare and redeploy if shared accidentally. The website sends no Gemini key to learners. On the free tier Google may use submissions to improve products. Avoid personal details and other people's voices. Read [pricing and data use](https://ai.google.dev/gemini-api/docs/pricing) and [Cloudflare secrets](https://developers.cloudflare.com/pages/functions/bindings/#secrets).
 
-**No official exam grading.** Reading/listening mini-question scores are deterministic. Writing and speaking use an approximate keyword/word-count rubric and can miss valid paraphrases or grammar problems; review the model answers yourself or with a teacher. Don't treat the percentage as an official Goethe score or a pass/fail prediction.
+The last 30 reports, including answers and transcripts, are held in browser storage and included in score exports. Clear reports from **Scores**. Exam recordings are kept temporarily in this tab (up to eight recent exam clips), and the most recent audio report supports replay until reload or replacement. Audio is excluded from exports. A reload clears unsent examiner drafts. Examiner tests use simulated responses and never consume Gemini quota.
 
-**Speech considerations.** Text-to-speech availability/quality depends on installed device voices. Speech recognition may require supported browsers and may send audio to your browser provider according to browser settings. The site's own scripts do not send answers or recordings to any server. Recorder playback is temporary and recordings are not preserved after leaving the section. For reliable private practice, use a typed transcript.
+## First-time Pages setup for a new project only
 
-This site is independent and is **not affiliated with Goethe-Institut**.
+1. In Cloudflare open Workers & Pages → Create application → Continue to Pages → Import an existing Git repository.
+2. Choose MarianAnthonyRaju/deutschpath, then select the **pages** branch as the production branch. Choose an unused name such as deutschpath-practice.
+3. Use no framework preset, leave the root directory at the repository root, use `node build.cjs` as the build command and `dist` as the output directory. Static exams work without environment variables. See the steps above for AI review.
+4. Save and Deploy. Use the address assigned by Pages after the build passes. If a deploy command is required, you are in the Workers flow. Go back and choose Pages.
+
+For a quick preview after downloading the branch ZIP, extract it and open index.html. Microphone and installation features work best on HTTPS. The static assets can also be served from the root of another host.
+
+## Short practice sets and mixed review
+
+Each level has eight original quick sets, two extended sets and a longer mixed review. Each original set contains a reading text, a listening script, a writing prompt and a speaking task. In total there are 432 distinct objective questions and 120 open tasks. Mixed reviews reuse the same bank. They are deliberately excluded from those counts.
+
+- Choose Practice to open any set or a single skill. Sets 09 and 10 introduce new tasks. Match notices or viewpoints, evaluate statements and complete text gaps, depending on level.
+- Mixed practice combines 15, 20 or 30 items per receptive skill, depending on level. Free practice permits replay. Timed practice uses study targets, two starts per track at normal speed and forward-only sections. The timer continues after leaving and does not force submission. These are training settings, not official exam timings, lengths or recording rules.
+- Writing and speaking estimates combine task keywords (60%), length (20%), punctuation (10%) and a connector check (10%). A manual speaking rating overrides that estimate. Review the suggestions, task points and examples yourself. Short sample excerpts illustrate possible openings. A four-skill percentage averages all included section percentages. These scores cannot predict an official pass or assess pronunciation.
+- The EN / తెలుగు switch changes interface labels and provides selected strategy notes in Telugu. Specific answer reasoning is in English. German questions stay in German.
+- Playback uses a browser German speech voice. Voice quality and offline availability depend on your system. Transcription may use your browser provider's network service. Optional recordings are temporary. Only written text, including transcripts, is retained in your answers.
+- One draft and up to 500 results are kept per browser origin. Existing v1 keys and set indices are retained. Use Scores → Export results before changing addresses, then Import results on the new address. Exported files contain your answers. No automatic sync. Clear site data only after backing up.
+
+## Checks
+
+Run `node build.cjs` with Node 20 or later. It runs tests using simulated DOM, storage and browser speech services and copies only the public assets to dist. The included JavaScript checks cover all six levels, scoring, written answers, explanation rendering, simulated playback, timed limits, draft resume, imports and exports. The build does not test real devices.
+
+After deployment, check phone and desktop layouts, a German voice, replay, microphone allow and deny, optional transcription, recording playback, result reload and offline reload after the first visit. Bump the cache version in sw.js when releasing new assets.
+
+## References
+
+Original independent exercises. The site is not endorsed by Goethe-Institut. For full-length practice with authentic audio, use the links under Study.
+
+- [Official Goethe practice materials A1–C2](https://www.goethe.de/ins/de/en/prf/exc.html)
+- [Official accessible adult model exams](https://www.goethe.de/ins/in/en/spr/prf/ueb/bpf.html)
+- [Pages Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/)
