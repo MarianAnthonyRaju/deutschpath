@@ -1,6 +1,6 @@
-# DeutschPath · Full mock exams (v4)
+# DeutschPath · Full mock exams and optional Gemini examiner (v5)
 
-**Full mocks** in the navigation opens ten timed adult practice papers for each level A1 to C2. Quick sets and the shorter mixed sessions remain available under **Practice**. No ChatGPT, API key or paid service is required.
+**Full mocks** in the navigation opens ten timed adult practice papers for each level A1 to C2. Quick sets and the shorter mixed sessions remain available under **Practice**. The exams work independently of ChatGPT and without a key. Only the optional AI review needs a Gemini project.
 
 | Level | Reading | Listening | Writing | Speaking | Speaking prep | Reading + listening items per paper |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -20,13 +20,28 @@ Run **node build.cjs** to validate all 60 papers, exercise the original bank and
 Timing and format references: [Adult training materials](https://www.goethe.de/ins/in/en/spr/prf/ueb/bpf.html), [A1](https://www.goethe.de/ins/in/en/spr/prf/gzsd1.cfm), [A2](https://www.goethe.de/ins/de/en/prf/gzsd2/wi2.html), [B1](https://www.goethe.de/ins/in/en/m/spr/prf/gzb1.cfm), [B2](https://www.goethe.de/ins/in/en/m/spr/prf/gzb2.cfm), [C1](https://www.goethe.de/ins/in/en/m/spr/prf/gzc1.cfm), [C2](https://www.goethe.de/ins/in/en/m/spr/prf/gzc2.cfm).
 
 
-A standalone static site. No account, API key, backend, ChatGPT runtime or always-on computer is required. This branch is for a separate Cloudflare Pages project. It does not change the existing Worker on main.
+## Gemini examiner for writing and speaking
 
-## Publish the pages branch
+Open **AI examiner**, choose a level and a task, or open a writing or speaking response in a finished exam. Choose the interface language for English or Telugu feedback. Review the text or play the clip before sending. For speaking, record up to five minutes, choose an audio file or type a German transcript. With audio attached, typed notes are excluded. Only **Send** submits the task, learner response and up to four recent conversation turns to Gemini through this project's Pages Function. The separate browser dictation feature in quick practice may use its own speech service.
+
+Reports include task fulfilment, organisation, vocabulary and grammar, each worth up to 25 practice points. Review sentence corrections, a German rewrite and a next exercise. For speaking, listen to a German follow-up and answer it. Audio may also receive tentative pronunciation and fluency comments. Typed transcripts can only be reviewed for language. These estimates can be wrong and leave previous exam marks unchanged.
+
+**Activation on deutschpath-practice**
+
+1. Use [Google AI Studio](https://aistudio.google.com/api-keys) to create a Gemini API key for an eligible free-tier project. Confirm the project tier and quota before use. Do not enable billing if you only want free practice.
+2. In [Cloudflare](https://dash.cloudflare.com/) open Workers & Pages → deutschpath-practice → Settings → Variables and Secrets. In Production, add and encrypt `GEMINI_API_KEY` with the Google key and `EXAMINER_PASSWORD` with a different random 16–128 character password. Use 20 or more characters. Store them privately. Keep both out of Git, chat, build output and screenshots.
+3. Confirm the production branch is `pages`, the build command is `node build.cjs` with Node 20 or later, and the output directory is `dist`. Redeploy the latest commit after saving the secrets. The root-level `functions/api/examiner.js` is deployed by Pages alongside the static build. Uploading just the static folder omits the server function.
+4. Check [/api/examiner](https://deutschpath-practice.pages.dev/api/examiner) for a JSON response. A true ready flag checks configuration only. Open [DeutschPath](https://deutschpath-practice.pages.dev/), choose **AI examiner**, enter only the examiner password and send a fictional sample to verify model access. If the old interface appears, refresh after the service worker updates. Preserve browser data to keep existing attempts.
+
+The Pages Function uses Gemini 3.5 Flash-Lite. The browser keeps the examiner password in memory until you lock or reload. Anyone with that password can use your project's quota. Rotate it in Cloudflare and redeploy if shared accidentally. The website sends no Gemini key to learners. On the free tier Google may use submissions to improve products. Avoid personal details and other people's voices. Read [pricing and data use](https://ai.google.dev/gemini-api/docs/pricing) and [Cloudflare secrets](https://developers.cloudflare.com/pages/functions/bindings/#secrets).
+
+The last 30 reports, including answers and transcripts, are held in browser storage and included in score exports. Clear reports from **Scores**. Exam recordings are kept temporarily in this tab (up to eight recent exam clips), and the most recent audio report supports replay until reload or replacement. Audio is excluded from exports. A reload clears unsent examiner drafts. Examiner tests use simulated responses and never consume Gemini quota.
+
+## First-time Pages setup for a new project only
 
 1. In Cloudflare open Workers & Pages → Create application → Continue to Pages → Import an existing Git repository.
 2. Choose MarianAnthonyRaju/deutschpath, then select the **pages** branch as the production branch. Choose an unused name such as deutschpath-practice.
-3. Use no framework preset, leave the root directory at the repository root, use `node build.cjs` as the build command and `dist` as the output directory. No deployment command or environment variables are required.
+3. Use no framework preset, leave the root directory at the repository root, use `node build.cjs` as the build command and `dist` as the output directory. Static exams work without environment variables. See the steps above for AI review.
 4. Save and Deploy. Use the address assigned by Pages after the build passes. If a deploy command is required, you are in the Workers flow. Go back and choose Pages.
 
 For a quick preview after downloading the branch ZIP, extract it and open index.html. Microphone and installation features work best on HTTPS. The static assets can also be served from the root of another host.

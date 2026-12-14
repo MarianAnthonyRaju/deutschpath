@@ -1,5 +1,5 @@
 /* Full exam workflow. Results use compact answer arrays and a stable paper ID. */
-function createMocks({read,put,esc,toast,state,tr,levelSwitch,pad,dateFmt,fmtDuration,countWords,getGrammarTips}){
+function createMocks({examiner,read,put,esc,toast,state,tr,levelSwitch,pad,dateFmt,fmtDuration,countWords,getGrammarTips}){
  const key='dp_exam_draft_v1',hist='dp_exam_scores_v1';
  const modules=['Lesen','Hören','Schreiben','Sprechen'];
  const good=r=>r&&Papers.levels.includes(r.level)&&Number.isInteger(r.num)&&r.num>0&&r.num<11&&Array.isArray(r.ans)&&r.ans.length===4&&r.ans.every(x=>Array.isArray(x)&&x.every(a=>a==null||Number.isInteger(a)||typeof a==='string'))&&typeof r.id==='string'&&Number.isFinite(Date.parse(r.date));
@@ -27,7 +27,7 @@ function createMocks({read,put,esc,toast,state,tr,levelSwitch,pad,dateFmt,fmtDur
   return `<div class="section-heading"><div><span class="eyebrow">DeutschPath · Adult exam practice</span><h1>Full mock exams</h1></div>${official(l)}</div>${levelSwitch()}
    <section class="paper-summary"><div><span class="cap">${l} · ${total} min${t[4]?' + '+t[4]+' min preparation':''}</span><h2>${done} of 10 complete</h2><div class="bar-bg"><span style="width:${done*10}%"></span></div></div>
    <div class="times">${modules.map((m,i)=>`<div><b>${t[i]} <small>min</small></b>${m}</div>`).join('')}</div></section>
-   ${draft?banner():''}<p class="mock-intro">Each paper has its own questions. Some scenarios use common structures. These independent simulations use synthetic German audio, text alternatives to pictures and solo speaking prompts. Reading and listening are scored automatically. Compare your other responses with examples.</p>
+   ${draft?banner():''}<p class="mock-intro">Each paper has its own questions. Some scenarios use common structures. These independent simulations use synthetic German audio, text alternatives to pictures and solo speaking prompts. Reading and listening are scored automatically. Compare other responses with examples or request an AI review after submission.</p>
    <div class="paper-cards">${Array.from({length:10},(_,j)=>{
     const p=Papers.make(l,j+1),runs=allFor(l,j+1),last=runs.at(-1),s=last&&score(last,p),active=draft?.level===l&&draft.num===j+1;
     return `<article><div class="paper-id"><span>MOCK ${pad(j+1)}</span><span>${active?'In progress':last?'✓ '+runs.length+' completed':'New'}</span></div><h3 lang="de">${esc(p.title)}</h3><p>${s?'Last result · '+s.hits+' / '+s.total:list(p,0).length+' reading · '+list(p,1).length+' listening'}<br>${p.sections[2].length} writing tasks · ${p.sections[3].length} speaking tasks</p><div class="p-actions">${go(active?'resume':'open',active?'Resume →':last?'Retake →':'Open paper →',p.num)}${last?btn('review','Review',last.id,'link-btn'):''}</div></article>`
@@ -45,7 +45,7 @@ function createMocks({read,put,esc,toast,state,tr,levelSwitch,pad,dateFmt,fmtDur
   const m=draft.m,prep=m===3?p.times[4]:0;
   return header(p,m)+`<section class="panel paper-ready"><span class="cap">${draft.expired?'Time ended · previous module locked':m?'Saved · previous module locked':'Before you start'}</span>
   <h2>${p.times[m]} minutes${prep?' + '+prep+' minutes to prepare':''}</h2>
-  <p>${['Move freely between reading parts. Choose one answer per question. Unanswered items receive zero.','Read the questions before playing each track. Playback is limited per recording. Stops count as plays. Check the voice first.','Complete each task. Use the word counter and check your register before submitting.','Use the task cards to speak aloud. Record for playback or enter a transcript. Only your text is saved.'][m]}</p>
+  <p>${['Move freely between reading parts. Choose one answer per question. Unanswered items receive zero.','Read the questions before playing each track. Playback is limited per recording. Stops count as plays. Check the voice first.','Complete each task. Use the word counter and check your register before submitting.','Use the task cards to speak aloud. Record for playback or enter a transcript. Only your text is saved in the exam history.'][m]}</p>
   <ol>${p.sections[m].map(s=>`<li>${esc(s.label)} ${m<2?' · '+s.blocks.flatMap(b=>b.qs).length+' questions':''}${m===1?' · '+s.plays+'× per track':''}</li>`).join('')}</ol>
   <p class="notice">The clock continues if you leave. When it reaches zero, this module locks automatically.${prep?' Preparation leads straight into speaking.':''} You can take breaks between modules. Review unlocks after all four.</p>
   <div class="p-actions">${go('begin',prep?'Start preparation →':'Start '+modules[m]+' →')}${m===1?btn('sound','▶ Test German voice'):''}${btn('discard','Discard mock draft','','link-btn')}</div>
@@ -70,7 +70,7 @@ function createMocks({read,put,esc,toast,state,tr,levelSwitch,pad,dateFmt,fmtDur
   const prep=draft.stage==='prep';
   const inputs=prep?['Personal preparation notes']:s.fields?.map(a=>a[0])||[m===2?'Ihre Antwort':'Transcript or speaking notes'];
   return `<div class="exam-pair pair"><div class="passage" lang="de"><h3>${esc(s.label)}</h3><p>${esc(s.prompt)}</p><ul>${s.points.map(x=>'<li>'+esc(x)+'</li>').join('')}</ul><strong>${esc(s.range)}</strong></div>
-   <div>${m===3&&!prep?`<div class="p-actions">${btn('mic','● Record voice')}<span id="audio-slot"></span></div><p class="small">Play back or download before leaving this part. Audio stays in this tab. It is never scored.</p>`:''}
+   <div>${m===3&&!prep?`<div class="p-actions">${btn('mic','● Record voice')}<span id="audio-slot"></span></div><p class="small">Stop recording before leaving the part. The clip stays in this tab for optional AI feedback after submission.</p>`:''}
    ${m===3&&!prep&&draft.notes[shown]?'<details class="proof" open><summary>Preparation notes</summary><p>'+esc(draft.notes[shown])+'</p></details>':''}
    ${inputs.map((x,j)=>{
     const k=fieldKey(shown,j),v=prep?draft.notes[shown]:draft.ans[m][k];
@@ -98,7 +98,7 @@ function createMocks({read,put,esc,toast,state,tr,levelSwitch,pad,dateFmt,fmtDur
   const totals=runs.map(r=>score(r,p).hits);
   return `<div class="p-header"><span class="cap">${d.level} · Mock ${pad(d.num)} · ${esc(dateFmt(d.date))}</span>${btn('list','All mocks')}</div>
    <section class="paper-summary"><div><span class="cap">Reading + listening</span><h2>${s.hits} / ${s.total} correct</h2><p>${prev?'Previous '+prev.hits+' · Change '+(s.hits-prev.hits>0?'+':'')+(s.hits-prev.hits):'First attempt'} · Best ${Math.max(...totals)} · Mean ${(totals.reduce((a,b)=>a+b,0)/totals.length).toFixed(1)}</p></div>${go('open','Retake →',d.num)}</section>
-   <p class="notice">Practice counts only. No certificate grade. Writing and speaking require self-review. Open each module for evidence and examples.</p>
+   <p class="notice">Practice counts only. No certificate grade. Review writing and speaking yourself or send individual responses to Gemini. Open each module for evidence and examples.</p>
    ${p.sections.map((sec,m)=>{
     const r=s.res[m];let index=0;
     return `<details class="proof module-review" ${m===0?'open':''}><summary>${modules[m]} · ${r?r.hits+' / '+r.total:'Self-review'}</summary>
@@ -107,7 +107,7 @@ function createMocks({read,put,esc,toast,state,tr,levelSwitch,pad,dateFmt,fmtDur
         const values=Array.from({length:part.fields?.length||1},(_,j)=>d.ans[m][fieldKey(i,j)]||'');
         const tips=getGrammarTips(values.join(' '));
         return `<h3>${esc(part.label)}</h3><p>${esc(part.prompt)}</p><h4>Your response</h4>${values.map((v,j)=>`<p>${part.fields?esc(part.fields[j][0])+' → ':''}${esc(v||'—')}</p>`).join('')}<p>${countWords(values.join(' '))} words · ${esc(part.range)}</p>
-        <ul>${[...part.points,...tips].map(x=>'<li>'+esc(x)+'</li>').join('')}</ul><h4>Compare with this example or opening</h4><p lang="de">${esc(part.model)}</p>`
+        <ul>${[...part.points,...tips].map(x=>'<li>'+esc(x)+'</li>').join('')}</ul>${examiner.link({level:d.level,skill:m===2?'writing':'speaking',source:'Mock '+pad(d.num)+' · '+part.label,part,answer:values.some(Boolean)?values.map((v,j)=>part.fields?((j+1)+'. '+v):v).join('\n'):'',id:d.id,index:i})}<h4>Compare with this example or opening</h4><p lang="de">${esc(part.model)}</p>`
       }
       return `<h3>Teil ${i+1} · ${esc(part.label)}</h3>`+part.blocks.map(b=>`<details class="proof"><summary>${m?'Audio transcript':'Original text'}</summary><p lang="de">${esc(b.text)}</p></details>`+
        b.qs.map(q=>{const a=d.ans[m][index++],ok=a===q.key;return `<div class="feedback-item ${ok?'correct':'incorrect'}"><b>${ok?'✓':'✕'} ${index}. ${esc(q.prompt)}</b><p>Your answer · ${esc(q.opts[a]??'Skipped')}<br>Correct · ${esc(q.opts[q.key])}</p><div class="feedback-reason">${esc(q.why)}</div></div>`}).join('')).join('')
@@ -120,7 +120,7 @@ function createMocks({read,put,esc,toast,state,tr,levelSwitch,pad,dateFmt,fmtDur
  }
  function stop(){
   halt();pending=false;
-  if(recording?.state==='recording'){recording.onstop=null;recording.stop()}
+  if(recording?.state==='recording'){recording.stop()}
   stream?.getTracks().forEach(t=>t.stop());stream=null;recording=null;
   if(clipURL)URL.revokeObjectURL(clipURL);clipURL=null
  }
@@ -132,10 +132,10 @@ function createMocks({read,put,esc,toast,state,tr,levelSwitch,pad,dateFmt,fmtDur
   try{
    pending=true;const src=await navigator.mediaDevices.getUserMedia({audio:true});
    if(!slot?.isConnected){src.getTracks().forEach(t=>t.stop());return}
-   stream=src;const rec=recording=new MediaRecorder(src),parts=[];
+   const captureId=draft.id,partIndex=shown;stream=src;const rec=recording=new MediaRecorder(src),parts=[];
    rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
    rec.onstop=()=>{
-    src.getTracks().forEach(t=>t.stop());if(!slot.isConnected)return;
+    src.getTracks().forEach(t=>t.stop());examiner.saveClip(captureId,partIndex,new Blob(parts,{type:rec.mimeType}));if(!slot.isConnected)return;
     if(clipURL)URL.revokeObjectURL(clipURL);
     clipURL=URL.createObjectURL(new Blob(parts,{type:rec.mimeType}));
     slot.innerHTML=`<audio controls src="${clipURL}"></audio><a download="my-speaking-practice.${rec.mimeType.includes('mp4')?'mp4':'webm'}" href="${clipURL}">Download</a>`;

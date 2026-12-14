@@ -94,3 +94,49 @@ fieldset.question-block{border:0;min-inline-size:0;padding:0;margin:0 0 26px}
 
 @media(max-width:760px){.sidebar .nav-item{padding-inline:1px;font-size:11px;line-height:1.35}.main-nav .nav-item span{max-width:100%}.sidebar .nav-item[data-pane]{white-space:normal}.sidebar .nav-icon{line-height:1}.mock-clock{top:75px}}
 @media(max-width:760px){.main-nav .nav-item{padding:6px 0;font-size:10px;gap:3px;min-width:0;flex:1}.main-nav .nav-item span{overflow-wrap:normal}.main-nav .nav-item span:last-child{font-weight:650}}
+
+/* AI examiner */
+.ai-launch{background:#173f37;color:white;cursor:pointer;border:1px solid #163c34;padding:10px 15px;font-size:14px;font-weight:700;border-radius:10px;white-space:nowrap}
+.ai-launch:hover{background:#246852}
+.ai-columns,.ai-marks,.ai-skills,.ai-pickers{display:grid;gap:18px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.ai-columns{grid-template-columns:minmax(0,0.92fr) minmax(0,1.08fr)}
+.ai-columns>.panel,.ai-feedback{padding:clamp(16px,2.1vw,30px)}
+.ai-pickers{grid-template-columns:minmax(76px,1fr) minmax(0,3fr);gap:10px;margin:16px 0}
+.ai-pickers label,.ai-editor label:not(.secondary-btn){display:block;font-weight:700;font-size:14px;color:#295444;margin-bottom:6px}
+.ai-columns select,#ai-access{width:100%;padding:11px 9px;min-height:44px;display:block;background:#fff;border:1px solid #c9dbce;border-radius:9px;color:var(--ink);font-size:16px;font-weight:450;margin-top:7px}
+.ai-skills{background:#ecf3ef;border-radius:12px;padding:4px;gap:4px;align-items:stretch}
+.ai-skills button{border:0;background:transparent;text-align:center;font-weight:700;font-size:14px;min-height:46px;color:#3d5d55;padding:8px 7px;border-radius:9px}
+.ai-skills button[aria-pressed=true]{color:white;background:#164b3c;box-shadow:var(--shadow)}
+.ai-question{padding:20px;border-radius:15px;background:#eef6ec;border:1px solid #dae7d9}
+.ai-question p,.ai-feedback p,.ai-feedback .example-answer{font-size:16px;line-height:1.7;white-space:pre-wrap}
+.ai-question p{margin:8px 0 15px}
+.ai-feedback .example-answer{padding:18px}
+.ai-question button+button{margin-left:8px}
+.examiner summary{cursor:pointer;color:#195644;font-weight:650;padding:8px 0}
+.ai-editor h3,.ai-history h3{margin:0}
+.ai-row,.ai-inline{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.ai-inline,.ai-rec{margin:15px 0;border-radius:12px;padding:14px 16px;background:#f3f6ef}
+.ai-inline span{color:#4c6d5e;font-size:13px}
+.ai-inline button{color:white;background:#174c3d}
+.ai-rec .small{margin:10px 0 0;line-height:1.55}
+.ai-rec audio{display:block;max-width:100%;margin-top:10px}
+.ai-rec label{cursor:pointer}
+.ai-editor>.ai-row:first-child{margin-bottom:15px}
+.ai-editor .writing-area{min-height:170px;padding:14px}
+.ai-editor .ai-local{font-size:14px;line-height:1.6;margin-bottom:12px}
+.ai-policy,.ai-setup p,.ai-editor small{line-height:1.55;font-size:13px;color:#495f56}
+.ai-policy,.ai-editor small{display:block;margin-top:10px}
+.ai-setup{background:#fff4df;border-radius:12px;padding:15px 16px 5px;color:#5b4117}
+.ai-setup p{margin:6px 0}.ai-setup a{text-decoration:underline}
+#ai-error:not(:empty){font-size:15px;color:#813f18;margin-bottom:12px;line-height:1.5}
+.ai-next,.ai-feedback,.ai-history{margin:18px 0}
+.ai-marks>div{background:#f3f7f3;border-radius:12px;padding:17px;align-self:stretch}
+.ai-marks progress{display:block;width:100%;height:10px;accent-color:#227557;margin:9px 0}
+.ai-marks p{font-size:14px;margin:0}
+.ai-sentence{border-left:3px solid #3d8368;padding:10px 16px;background:#f7faf7;margin-bottom:16px}
+.ai-sentence p{margin:6px 0}.ai-sentence del{color:#93432f}.ai-feedback h3{margin:23px 0 12px}.ai-feedback h3:first-child{margin-top:0}
+.ai-history .recent-row{flex-wrap:wrap;gap:12px}
+@media(max-width:1080px){.ai-columns{grid-template-columns:1fr}.topbar .save-label{display:none}}
+@media(max-width:760px){.ai-launch{font-size:12px;padding:9px 10px;min-height:38px}.topbar{padding:0 12px;gap:6px}.ai-marks{grid-template-columns:1fr}.ai-question{padding:15px}.ai-rec{padding:12px}.ai-history{padding:15px}.ai-editor .ai-row button,.ai-rec label{flex:1 1 auto}.ai-summary{padding:20px}.ai-skills button{font-size:13px}.ai-inline{padding:10px}}
+@media(max-width:470px){.topbar .breadcrumb{display:none}.top-controls{width:100%;justify-content:space-between}.ai-columns{gap:12px}}
+
