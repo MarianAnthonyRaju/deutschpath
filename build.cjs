@@ -1,9 +1,10 @@
 const fs=require('node:fs');
 const verify=require('./tests/verify.cjs');
-const scripts=['data.js','extra-sets.js','studio.js','app.js'];
+const scripts=['data.js','extra-sets.js','studio.js','papers.js','mocks.js','app.js'];
 const assets=['index.html','manifest.webmanifest','icon.svg','styles.css','sw.js',...scripts];
 async function build(){
  const read=name=>fs.readFileSync(name,'utf8');
+ require('./tests/papers.cjs')(read('papers.js'));
  const results=await verify(scripts.map(read));
  console.log('DeutschPath checks passed',results);
  const html=read('index.html');

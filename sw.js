@@ -1,5 +1,5 @@
-const CACHE='deutschpath-v3.1';
-const CORE=['./','./styles.css','./app.js','./data.js','./extra-sets.js','./studio.js','./icon.svg','./manifest.webmanifest'];
+const CACHE='deutschpath-v4.0';
+const CORE=['./','./styles.css','./app.js','./data.js','./extra-sets.js','./studio.js','./papers.js','./mocks.js','./icon.svg','./manifest.webmanifest'];
 self.addEventListener('install', e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE.map(p=>new Request(p,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate', e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('deutschpath-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{
