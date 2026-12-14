@@ -1,48 +1,37 @@
-# DeutschPath — Goethe-style German Practice (A1–C2)
+# DeutschPath · German exam practice
 
-A responsive, no-dependency website for independent German exam preparation. **Not an official Goethe-Institut product or certified exam simulator.** All reading/listening passages and tasks in this package are original, short practice exercises. For full official exam mock papers, use https://www.goethe.de/en/spr/prf/ueb.html.
+A standalone static site. No account, API key, backend, ChatGPT runtime or always-on computer is required. This branch is for a separate Cloudflare Pages project. It does not change the existing Worker on main.
 
-## Features
+## Publish the pages branch
 
-- Choose A1, A2, B1, B2, C1 or C2; **eight original mini-mock sets at each level (48 in total)**.
-- Practice **Reading (Lesen), Listening (Hören), Writing (Schreiben), Speaking (Sprechen)** individually within any set, or complete a four-section mini-mock.
-- Listen to German scripts using the device's text-to-speech (0.7–1.15× playback speed). **Synthetic voice, not recorded Goethe audio**.
-- Answer explanations after submission for each multiple-choice question, including a language tip.
-- Writing and speaking answer guidance, model answers, common-pattern feedback and a rough keyword/length rubric. **It is not an AI-based or reliable grammar/pronunciation grader**; estimated scores are clearly identified.
-- Optional speech-to-text and microphone recording, when supported by the browser. Microphone audio is not uploaded; it is not persisted to score history.
-- Progress dashboard, score trends, results by skill, comparisons with previous attempts at the **same level and mode**.
-- Save completed scores and unfinished exams automatically using browser localStorage. Export/import JSON to transfer your history between devices.
-- English/Telugu interface guidance; German learning materials remain in German.
-- Mobile layout and PWA assets; install to a home screen from a suitable HTTPS host.
+1. In Cloudflare open Workers & Pages → Create application → Continue to Pages → Import an existing Git repository.
+2. Choose MarianAnthonyRaju/deutschpath, then select the **pages** branch as the production branch. Choose an unused name such as deutschpath-practice.
+3. Use no framework preset, leave the root directory at the repository root, use `node build.cjs` as the build command and `dist` as the output directory. No deployment command or environment variables are required.
+4. Save and Deploy. Use the address assigned by Pages after the build passes. If a deploy command is required, you are in the Workers flow. Go back and choose Pages.
 
-## Run locally
+For a quick preview after downloading the branch ZIP, extract it and open index.html. Microphone and installation features work best on HTTPS. The static assets can also be served from the root of another host.
 
-Open `index.html` in a browser, or for service worker/offline features run a local server in the website folder:
+## Practice
 
-```bash
-python -m http.server 8000
-```
+Each level has eight original quick sets, two extended sets and a longer mixed review. Each original set contains a reading text, a listening script, a writing prompt and a speaking task. In total there are 432 distinct objective questions and 120 open tasks. Mixed reviews reuse the same bank. They are deliberately excluded from those counts.
 
-Visit `http://localhost:8000/`.
+- Choose Practice exams to open any set or a single skill. Sets 09 and 10 introduce new tasks. Match notices or viewpoints, evaluate statements and complete text gaps, depending on level.
+- Mixed practice combines 15, 20 or 30 items per receptive skill, depending on level. Free practice permits replay. Timed practice uses study targets, two starts per track at normal speed and forward-only sections. The timer continues after leaving and does not force submission. These are training settings, not official exam timings, lengths or recording rules.
+- Writing and speaking estimates combine task keywords (60%), length (20%), punctuation (10%) and a connector check (10%). A manual speaking rating overrides that estimate. Review the suggestions, task points and examples yourself. Short sample excerpts illustrate possible openings. A four-skill percentage averages all included section percentages. These scores cannot predict an official pass or assess pronunciation.
+- The EN / తెలుగు switch changes interface labels and provides selected strategy notes in Telugu. Specific answer reasoning is in English. German questions stay in German.
+- Playback uses a browser German speech voice. Voice quality and offline availability depend on your system. Transcription may use your browser provider's network service. Optional recordings are temporary. Only written text, including transcripts, is retained in your answers.
+- One draft and up to 500 results are kept per browser origin. Existing v1 keys and set indices are retained. Use Score history → Export results before changing addresses, then Import results on the new address. Exported files contain your answers. No automatic sync. Clear site data only after backing up.
 
-## Deploy for access on your phone
+## Checks
 
-### Cloudflare Pages (recommended static hosting)
+Run `node build.cjs` with Node 20 or later. It runs tests using simulated DOM, storage and browser speech services and copies only the public assets to dist. The included JavaScript checks cover all six levels, scoring, written answers, explanation rendering, simulated playback, timed limits, draft resume, imports and exports. The build does not test real devices.
 
-1. Create a GitHub repository and upload **all files in this folder to its root** (or upload the extracted files directly to Cloudflare Pages via Direct Upload).
-2. In Cloudflare → Workers & Pages → Create → Pages → Connect to Git, select the repository.
-3. Select framework preset **None**, no build command, output directory **/** (repository root; if prompted use the folder where `index.html` lives).
-4. Deploy and open your new `*.pages.dev` address on mobile.
-5. Add to Home Screen from your mobile browser to use the app-like interface. HTTPS enables microphone features, subject to browser permissions and support.
+After deployment, check phone and desktop layouts, a German voice, replay, microphone allow and deny, optional transcription, recording playback, result reload and offline reload after the first visit. Bump the cache version in sw.js when releasing new assets.
 
-You may alternatively publish the same files on GitHub Pages, Netlify, or Vercel as a plain static site.
+## References
 
-## Important limitations and privacy
+Original independent exercises. The site is not endorsed by Goethe-Institut. For full-length practice with authentic audio, use the links under Study resources.
 
-**Device-local history only.** Without a connected database and account sign-in, scores do not automatically synchronize between different phones/computers or browsers. Use Export and Import from Score history to move or back up results. Clearing browser website data may erase scores. Private browsing may not persist.
-
-**No official exam grading.** Reading/listening mini-question scores are deterministic. Writing and speaking use an approximate keyword/word-count rubric and can miss valid paraphrases or grammar problems; review the model answers yourself or with a teacher. Don't treat the percentage as an official Goethe score or a pass/fail prediction.
-
-**Speech considerations.** Text-to-speech availability/quality depends on installed device voices. Speech recognition may require supported browsers and may send audio to your browser provider according to browser settings. The site's own scripts do not send answers or recordings to any server. Recorder playback is temporary and recordings are not preserved after leaving the section. For reliable private practice, use a typed transcript.
-
-This site is independent and is **not affiliated with Goethe-Institut**.
+- [Official Goethe practice materials A1–C2](https://www.goethe.de/ins/de/en/prf/exc.html)
+- [Official accessible adult model exams](https://www.goethe.de/ins/in/en/spr/prf/ueb/bpf.html)
+- [Pages Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/)
