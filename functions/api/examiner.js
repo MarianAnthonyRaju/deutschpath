@@ -101,21 +101,33 @@ export async function onRequest({request,env}){
  if(audio)parts.push({inlineData:{mimeType:'audio/wav',data:audio}});
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),70000);
  try{
-  const res=await fetch(URL_BASE+MODEL+':generateContent',{
+  const generate=()=>fetch(URL_BASE+MODEL+':generateContent',{
    method:'POST',redirect:'error',signal:controller.signal,
    headers:{'Content-Type':'application/json','x-goog-api-key':env.GEMINI_API_KEY.trim()},
    body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents:[{role:'user',parts}],
     generationConfig:{maxOutputTokens:12288,responseFormat:{text:{mimeType:'APPLICATION_JSON',schema}}}})
   });
+  let res=await generate();
+  // Retry only an explicit transient rejection, never a timeout or an ambiguous send.
+  if(res.status===503&&!res.headers.has('retry-after')&&!controller.signal.aborted){
+   await res.body?.cancel();
+   await new Promise(resolve=>setTimeout(resolve,1200));
+   if(controller.signal.aborted)return fail('timeout',503);
+   res=await generate()
+  }
   if(res.status===429)return fail('quota',429);
-  if(!res.ok)return fail([400,401,403,404].includes(res.status)?'provider_setup':'unavailable',502);
-  const result=await res.json(),candidate=result.candidates?.[0];
+  if(!res.ok){
+   const code=({400:'provider_request',401:'provider_setup',403:'provider_setup',404:'model',503:'busy',504:'timeout'})[res.status]||'provider_error';
+   return reply({error:code,providerStatus:res.status},502)
+  }
+  const result=await res.json().catch(()=>null);if(!result)return fail('response',502);
+  const candidate=result.candidates?.[0];
   if(!candidate||candidate.finishReason!=='STOP')return fail(candidate?.finishReason==='MAX_TOKENS'?'shorten':'blocked',422);
   try{
    const json=candidate.content.parts.filter(p=>!p.thought&&p.text).map(p=>p.text).join('');
    return reply(clean(JSON.parse(json),!!audio,skill==='speaking'))
   }catch{return fail('response',502)}
- }catch{return fail(controller.signal.aborted?'timeout':'unavailable',503)}
+ }catch{return fail(controller.signal.aborted?'timeout':'provider_network',503)}
  finally{clearTimeout(timeout)}
 }
 

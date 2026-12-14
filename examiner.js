@@ -14,7 +14,16 @@ function createExaminer({esc,read,put,state,toast,countWords,getGrammarTips,show
   blocked:'No assessment was returned. Try a different example without personal information.',
   shorten:'The feedback was too long. Try sending a shorter section.',
   timeout:'The examiner took too long. Your work is still here.',
-  unavailable:'No connection to the examiner. Check the site setup and your network.',
+  unavailable:'Your browser could not reach the examiner. Check your connection and try again.',
+  provider_network:'Cloudflare could not reach Gemini. Try again shortly.',
+  provider_error:'Gemini returned a service error. Try again later.',
+  busy:'Gemini is busy after a retry. Wait a minute and send again.',
+  model:'Gemini could not find this model. Check availability in AI Studio.',
+  provider_request:'Gemini rejected the request. Check the API key and model configuration.',
+  origin:'The examiner could not verify the site address. Open deutschpath-practice.pages.dev directly.',
+  method:'The examiner route rejected the submission. Check the Pages Functions deployment.',
+  format:'The examiner received an unexpected request format. Refresh the page after copying your answer.',
+  display:'The browser could not display the examiner report. Copy your answer before refreshing.',
   decode:'This browser could not read the clip. Try a shorter WAV or MP3, or type the transcript.',
   quiet:'The recording seems silent. Check your microphone and try again.'
  };
@@ -209,6 +218,7 @@ function createExaminer({esc,read,put,state,toast,countWords,getGrammarTips,show
   busy=true;error(owner.audio?'Preparing the recording…':'Reviewing your response…');
   const panel=document.querySelector('.ai-columns');
   panel.querySelectorAll('button,textarea,input,select').forEach(el=>el.disabled=true);
+  let fallback='decode';
   const timeout=setTimeout(()=>ctl.abort(),85000);
   try{
    const {level,task,skill,source,history,question,audio}=owner;
@@ -216,10 +226,19 @@ function createExaminer({esc,read,put,state,toast,countWords,getGrammarTips,show
    if(audio)payload.audio=await wav(audio);
    if(controller!==ctl)return;
    error('Reviewing your response…');
+   fallback='unavailable';
    const res=await fetch(api,{method:'POST',mode:'same-origin',redirect:'error',cache:'no-store',signal:ctl.signal,
     headers:{'Content-Type':'application/json','x-examiner-access':encodeURIComponent(pass)},body:JSON.stringify(payload)});
-   const r=await res.json();if(controller!==ctl)return;
-   if(!res.ok){if(res.status===401)secret=pending='';throw Error(r.error)}
+   const r=await res.json().catch(()=>null);if(controller!==ctl)return;
+   if(!res.ok||typeof r?.assessable!=='boolean'){
+    if(res.status===401)secret=pending='';
+    const message=Object.hasOwn(errors,r?.error)?errors[r.error]:
+     res.status===413?errors.large:res.status===429?errors.quota:
+     'Unexpected response from Cloudflare. Check the Pages Function and deployment.';
+    const status=Number.isInteger(r?.providerStatus)?'Gemini HTTP '+r.providerStatus:'HTTP '+res.status;
+    return error(message+' ('+status+')')
+   }
+   fallback='display';
    secret=pass;pending='';
    if(!r.assessable){error(r.summary||errors.response);return}
    const row={id:crypto.randomUUID(),level,skill,task,source,date:new Date().toISOString(),answer:audio?r.transcript:payload.answer,question,history,audio:!!audio,report:r};
@@ -229,7 +248,7 @@ function createExaminer({esc,read,put,state,toast,countWords,getGrammarTips,show
    if(audio)latestAudio={row,clip:audio};
    selected=row;route='report';err='';refresh();
    if(!saved)toast('Storage full. Export your results before closing.')
-  }catch(e){if(controller===ctl)error(ctl.signal.aborted?errors.timeout:errors[e.message]||errors.unavailable)}
+  }catch(e){if(controller===ctl)error(ctl.signal.aborted?errors.timeout:(Object.hasOwn(errors,e.message)?errors[e.message]:errors[fallback]))}
   finally{
    clearTimeout(timeout);
    if(controller===ctl){controller=null;busy=false;panel.querySelectorAll('button,textarea,input,select').forEach(el=>el.disabled=false);connection()}

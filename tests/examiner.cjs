@@ -16,6 +16,7 @@ module.exports=async function testExaminer(){
  let calls=0,output=report,providerStatus=200,sent;
  const simulated=async(url,init)=>{
   calls++;sent={url,...init};
+  if(Array.isArray(providerStatus))return new Response('',{status:providerStatus.shift()});
   if(providerStatus!==200)return new Response(env.GEMINI_API_KEY,{status:providerStatus});
   return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{text:JSON.stringify(output)}]}}]})
  };
@@ -62,6 +63,12 @@ module.exports=async function testExaminer(){
  assert.equal((await check(200,recorded)).score,undefined);
  output={...report,grammar:{...item,points:26}};
  await check(502,payload);
+ const previous=calls;
+ providerStatus=[503,503];
+ const busy=await check(502,payload);
+ assert.equal(busy.error,'busy');assert.equal(busy.providerStatus,503);
+ assert.equal(calls,previous+2);
+ providerStatus=404;assert.equal((await check(502,payload)).error,'model');
  providerStatus=429;assert.equal((await check(429,payload)).error,'quota');
  providerStatus=403;assert.equal((await check(502,payload)).error,'provider_setup');
  console.log('Examiner checks passed with simulated Gemini responses')
